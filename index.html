@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube para MP3</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --text:#1c1c1c; --muted:#6b6b6b; --accent:#d93025; --border:#e2e2de; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141414; --card:#1f1f1f; --text:#eee; --muted:#9a9a9a; --border:#333; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg);
+         color:var(--text); font:16px/1.5 system-ui, -apple-system, sans-serif; padding:16px; }
+  .card { width:100%; max-width:520px; background:var(--card); border:1px solid var(--border);
+          border-radius:14px; padding:28px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  p { margin:0 0 20px; color:var(--muted); font-size:14px; }
+  form { display:flex; gap:8px; flex-wrap:wrap; }
+  input { flex:1 1 260px; padding:12px 14px; border:1px solid var(--border); border-radius:10px;
+          background:transparent; color:var(--text); font-size:15px; }
+  button { padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff;
+           font-weight:600; font-size:15px; cursor:pointer; }
+  button.alt { background:#2b6de8; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #status { margin-top:16px; font-size:14px; min-height:21px; }
+  .err { color:var(--accent); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>YouTube → MP3 / MP4</h1>
+    <p>Cole o link do vídeo e baixe o áudio ou o vídeo.</p>
+    <form id="f">
+      <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+      <button value="audio">Baixar MP3</button>
+      <button value="video" class="alt">Baixar MP4</button>
+    </form>
+    <div id="status"></div>
+  </div>
+<script>
+const f = document.getElementById('f'), btns = f.querySelectorAll('button'), st = document.getElementById('status');
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const type = (e.submitter && e.submitter.value) || 'audio';
+  btns.forEach(b => b.disabled = true); st.className = ''; st.textContent = 'Baixando e convertendo… pode levar alguns segundos.';
+  try {
+    const r = await fetch('/download', { method:'POST', headers:{'Content-Type':'application/json'},
+                                          body: JSON.stringify({ url: document.getElementById('url').value, type }) });
+    if (!r.ok) throw new Error((await r.json()).error || 'Erro desconhecido');
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename\*=UTF-8''([^;]+)/) || cd.match(/filename="?([^";]+)"?/);
+    const name = m ? decodeURIComponent(m[1]) : 'audio.mp3';
+    const blob = await r.blob();
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+    a.click(); URL.revokeObjectURL(a.href);
+    st.textContent = 'Pronto: ' + name;
+  } catch (err) {
+    st.className = 'err'; st.textContent = err.message;
+  } finally { btns.forEach(b => b.disabled = false); }
+});
+</script>
+</body>
+</html>

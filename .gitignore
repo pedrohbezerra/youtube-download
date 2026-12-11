@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.claude/
+.DS_Store
+xcode/build/
+xcode/build-signed/
+xcuserdata/
